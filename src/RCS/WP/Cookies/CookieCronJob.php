@@ -6,6 +6,7 @@ namespace RCS\WP\Cookies;
 
 use Override;
 use Psr\Log\LoggerInterface;
+use RCS\WP\BgProcess\BgProcessInterface;
 use RCS\WP\CronJob;
 
 /**
@@ -14,8 +15,10 @@ use RCS\WP\CronJob;
  */
 class CookieCronJob extends CronJob
 {
-    public function __construct(LoggerInterface $logger)
-    {
+    public function __construct(
+        private readonly BgProcessInterface $bgProcess,
+        LoggerInterface $logger
+    ) {
         parent::__construct($logger);
         parent::initializeCronJob('cprn_cookie_cron', 'daily');
     }
@@ -25,21 +28,46 @@ class CookieCronJob extends CronJob
     {
         global $wpdb;
 
+        $this->logger->info('Running CookieCronJob');
+
+        $dbBatchSize = 1000;
         $prefix = $wpdb->esc_like(WordPressCookie::COOKIE_PREFIX) . '%';
-        $optionNames = $wpdb->get_col(
-            $wpdb->prepare(
-                "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
-                $prefix
-            )
-        );
 
-        foreach ($optionNames as $optionName) {
-            /** @var CookieObject $cookie */
-            $cookie = \get_option($optionName);
+        $lastOptionId = 0;
+        $deleteCnt = 0;
 
-            if ($cookie->hasExpired()) {
-                \delete_option($optionName);
+        while (true) {
+            $query = $wpdb->prepare(
+                'SELECT option_id, option_name FROM %i WHERE option_id > %d AND option_name LIKE %s ORDER BY option_id ASC LIMIT %d',
+                $wpdb->options,
+                $lastOptionId,
+                $prefix,
+                $dbBatchSize
+            );
+            $rows = $wpdb->get_results($query, ARRAY_N);
+
+            if (empty($rows)) {
+                break;
             }
+
+            /** @var string[] $batch */
+            $batch = [];
+
+            foreach ($rows as $row) {
+                $lastOptionId = $row[0];    // option_id
+                $batch[] = $row[1];
+            }
+
+            $this->bgProcess->pushToQueue(new CheckExpirationTask($batch));
+
+            // Clear PHP array and internal $wpdb->last_result cache
+            unset($batch);
+            unset($rows);
+            $wpdb->flush();
         }
+
+        $this->bgProcess->save();
+
+        $this->logger->info('Deleted {cnt} expired cookies', ['cnt' => $deleteCnt]);
     }
 }
