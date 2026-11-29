@@ -9,6 +9,8 @@ use RCS\Cache\DataCache;
 use RCS\Logging\LastErrorLogger;
 use RCS\Logging\Timer;
 use RCS\Logging\TimerInterface;
+use RCS\WP\BgProcess\BgProcess;
+use RCS\WP\BgProcess\BgProcessInterface;
 use RCS\WP\Cookies\CookieCronJob;
 use RCS\WP\Database\DatabaseUpdater;
 use RCS\WP\Shortcodes\EmailShortCode;
@@ -517,6 +519,9 @@ abstract class WordPressPlugin
             LastErrorLogger::class => \DI\autowire(),
             EmailShortCode::class => \DI\autowire(),
             UsernameShortCode::class => \DI\autowire(),
+
+            // Generic background process that doesn't need extra parameters passed to tasks
+            BgProcessInterface::class => \DI\autowire(BgProcess::class),
         ];
     }
 }
