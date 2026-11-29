@@ -133,7 +133,7 @@ class WordPressHelper
      * @return \WP_User An object representing a WordPress user which may be
      *      a non-existent user.
      */
-    public static function getWPUser(int $userId = null): \WP_User
+    public static function getWPUser(?int $userId = null): \WP_User
     {
         if (is_null($userId)) {
             $wpUser = wp_get_current_user();
