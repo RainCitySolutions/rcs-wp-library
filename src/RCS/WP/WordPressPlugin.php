@@ -519,9 +519,6 @@ abstract class WordPressPlugin
             LastErrorLogger::class => \DI\autowire(),
             EmailShortCode::class => \DI\autowire(),
             UsernameShortCode::class => \DI\autowire(),
-
-            // Generic background process that doesn't need extra parameters passed to tasks
-            BgProcessInterface::class => \DI\autowire(BgProcess::class),
         ];
     }
 }

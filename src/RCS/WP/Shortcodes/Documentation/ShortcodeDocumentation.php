@@ -1,5 +1,7 @@
 <?php
-declare(strict_types = 1);
+
+declare(strict_types=1);
+
 namespace RCS\WP\Shortcodes\Documentation;
 
 /**
@@ -22,8 +24,7 @@ final class ShortcodeDocumentation
         private readonly string $description = '',
         private readonly string $example = '',
         ?array $attributes = null
-        )
-    {
+    ) {
         $this->attributes = $attributes ?? [];
     }
 
@@ -32,9 +33,9 @@ final class ShortcodeDocumentation
      *
      * @param ShortcodeAttribute $attribute
      *
-     * @return self
+     * @return static
      */
-    public function withAttribute(ShortcodeAttribute $attribute): self
+    public function withAttribute(ShortcodeAttribute $attribute): static
     {
         $new = clone $this;
         $new->attributes[] = $attribute;

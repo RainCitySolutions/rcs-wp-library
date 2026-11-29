@@ -1,5 +1,7 @@
 <?php
-declare(strict_types = 1);
+
+declare(strict_types=1);
+
 namespace RCS\Util;
 
 
@@ -103,7 +105,7 @@ class GeocodeLocation
     /**
      * @param string $addressLine1
      */
-    public function setAddressLine1(string $addressLine1): self
+    public function setAddressLine1(string $addressLine1): static
     {
         $this->addressLine1 = $addressLine1;
 
@@ -113,7 +115,7 @@ class GeocodeLocation
     /**
      * @param string $addressLine2
      */
-    public function setAddressLine2(string $addressLine2): self
+    public function setAddressLine2(string $addressLine2): static
     {
         $this->addressLine2 = $addressLine2;
 
@@ -123,7 +125,7 @@ class GeocodeLocation
     /**
      * @param string $city
      */
-    public function setCity(string $city): self
+    public function setCity(string $city): static
     {
         $this->city = $city;
 
@@ -133,7 +135,7 @@ class GeocodeLocation
     /**
      * @param string $state
      */
-    public function setState(string $state): self
+    public function setState(string $state): static
     {
         $this->state = $state;
 
@@ -143,7 +145,7 @@ class GeocodeLocation
     /**
      * @param string $state
      */
-    public function setStateAbbreviation(string $state): self
+    public function setStateAbbreviation(string $state): static
     {
         $this->stateAbbreviation = $state;
 
@@ -153,7 +155,7 @@ class GeocodeLocation
     /**
      * @param string $zipcode
      */
-    public function setZipcode(string $zipcode): self
+    public function setZipcode(string $zipcode): static
     {
         $this->zipcode = $zipcode;
 
@@ -163,7 +165,7 @@ class GeocodeLocation
     /**
      * @param string $countryCode
      */
-    public function setCountryCode(string $countryCode): self
+    public function setCountryCode(string $countryCode): static
     {
         $this->countryCode = $countryCode;
 
@@ -173,7 +175,7 @@ class GeocodeLocation
     /**
      * @param string $country
      */
-    public function setCountry(string $country): self
+    public function setCountry(string $country): static
     {
         $this->country = $country;
 
@@ -183,7 +185,7 @@ class GeocodeLocation
     /**
      * @param float $latitude
      */
-    public function setLatitude(float $latitude): self
+    public function setLatitude(float $latitude): static
     {
         $this->latitude = $latitude;
 
@@ -193,7 +195,7 @@ class GeocodeLocation
     /**
      * @param float $longitude
      */
-    public function setLongitude(float $longitude): self
+    public function setLongitude(float $longitude): static
     {
         $this->longitude = $longitude;
 

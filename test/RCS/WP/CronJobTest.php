@@ -105,12 +105,12 @@ implements BgProcessInterface
 {
     public function task($item) {}
 
-    public function pushBatchToQueue(array $task): self
+    public function pushBatchToQueue(array $task): static
     {
         return $this;
     }
 
-    public function pushToQueue(BgTaskInterface $task): self
+    public function pushToQueue(BgTaskInterface $task): static
     {
         return $this;
     }

@@ -6,7 +6,6 @@ namespace RCS\WP\Cookies;
 
 use Override;
 use Psr\Log\LoggerInterface;
-use RCS\WP\BgProcess\BgProcessInterface;
 use RCS\WP\CronJob;
 
 /**
@@ -16,7 +15,7 @@ use RCS\WP\CronJob;
 class CookieCronJob extends CronJob
 {
     public function __construct(
-        private readonly BgProcessInterface $bgProcess,
+        private readonly CookieBgProcess $bgProcess,
         LoggerInterface $logger
     ) {
         parent::__construct($logger);
@@ -30,11 +29,11 @@ class CookieCronJob extends CronJob
 
         $this->logger->info('Running CookieCronJob');
 
+        $batchSize = 100;
         $dbBatchSize = 1000;
         $prefix = $wpdb->esc_like(WordPressCookie::COOKIE_PREFIX) . '%';
 
         $lastOptionId = 0;
-        $deleteCnt = 0;
 
         while (true) {
             $query = $wpdb->prepare(
@@ -56,18 +55,22 @@ class CookieCronJob extends CronJob
             foreach ($rows as $row) {
                 $lastOptionId = $row[0];    // option_id
                 $batch[] = $row[1];
+
+                if (count($batch) == $batchSize) {
+                    $this->bgProcess->pushBatchToQueue([new CheckExpirationTask($batch)]);
+                    $batch = [];
+                }
             }
 
-            $this->bgProcess->pushToQueue(new CheckExpirationTask($batch));
+            if (!empty($batch)) {
+                $this->bgProcess->pushBatchToQueue([new CheckExpirationTask($batch)]);
+            }
 
             // Clear PHP array and internal $wpdb->last_result cache
-            unset($batch);
             unset($rows);
             $wpdb->flush();
         }
 
-        $this->bgProcess->save();
-
-        $this->logger->info('Deleted {cnt} expired cookies', ['cnt' => $deleteCnt]);
+        $this->bgProcess->dispatch();
     }
 }

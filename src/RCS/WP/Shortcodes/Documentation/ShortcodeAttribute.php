@@ -1,5 +1,7 @@
 <?php
-declare(strict_types = 1);
+
+declare(strict_types=1);
+
 namespace RCS\WP\Shortcodes\Documentation;
 
 /**
@@ -12,14 +14,12 @@ final class ShortcodeAttribute
         public readonly string $description,
         public readonly bool $required,
         public readonly ?string $default
-        )
-    {
-    }
+    ) {}
 
     /**
      * Factory for a required attribute.
      */
-    public static function required(string $name, string $description): self
+    public static function required(string $name, string $description): static
     {
         return new self($name, $description, true, null);
     }
@@ -27,7 +27,7 @@ final class ShortcodeAttribute
     /**
      * Factory for an optional attribute with a default value.
      */
-    public static function optional(string $name, string $description, string $default): self
+    public static function optional(string $name, string $description, string $default): static
     {
         return new self($name, $description, false, $default);
     }

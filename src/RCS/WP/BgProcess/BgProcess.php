@@ -7,7 +7,7 @@ namespace RCS\WP\BgProcess;
 use Psr\Log\LoggerInterface;
 
 /**
- * Class for running background tasks.
+ * Base class for running background tasks.
  *
  * An instance of this class can be used as is if no additional handling
  * is necessary before running a task.
@@ -17,30 +17,35 @@ use Psr\Log\LoggerInterface;
  * running of each task such as when the task makes calls to an API.
  */
 
-class BgProcess extends \WP_Background_Process implements BgProcessInterface
+abstract class BgProcess extends \WP_Background_Process implements BgProcessInterface
 {
-    private const ACTION_NAME = 'BaseBgProcess';
-
-    // Override prefix and action properties
-    // Note: We don't define the member types as they are not defined in the parent classes.
-    protected $prefix = 'rcs';
-    protected $action = self::ACTION_NAME;
-
     /** @var array<mixed> */
     protected array $taskParams;
 
     /**
      * Initialize the instance.
      *
+     * @param string $prefix A short string, five characters or less, used in
+     *      part to distinguish processes and tasks associated with an
+     *      instance of the background process. Sharing a prefix accross
+     *      background processing within a component can help identify the
+     *      processing and tasks associated with that component.
+     * @param string $action A string used in part to distinguish processes
+     *      and tasks associated with an instance of the background process.
      * @param LoggerInterface $logger A logger to be used by the background
      *      process and any tasks executed by the process.
-     * @param array<string, mixed> $params A set of parameters that will be provided to each
-     *      task when it is run.
+     * @param array<string, mixed> $params A set of parameters that will be
+     *      provided to each task when it is run.
      */
-    public function __construct(
+    protected function __construct(
+        string $prefix,
+        string $action,
         protected LoggerInterface $logger,
         array $params = []
     ) {
+        $this->prefix = $prefix;
+        $this->action = $action;
+
         parent::__construct();
 
         $this->taskParams = $params;
@@ -51,9 +56,9 @@ class BgProcess extends \WP_Background_Process implements BgProcessInterface
      *
      * @param BgTaskInterface[] $tasks
      *
-     * @return self
+     * @return static
      */
-    public function pushBatchToQueue(array $tasks): self
+    public function pushBatchToQueue(array $tasks): static
     {
         foreach ($tasks as $task) {
             parent::push_to_queue($task);
@@ -67,18 +72,17 @@ class BgProcess extends \WP_Background_Process implements BgProcessInterface
      *
      * @param BgTaskInterface $task
      *
-     * @return self
+     * @return static
      */
-    public function pushToQueue(BgTaskInterface $task): self
+    public function pushToQueue(BgTaskInterface $task): static
     {
         return parent::push_to_queue($task);
     }
 
     /**
      * {@inheritDoc}
-     * @see \WP_Background_Process::push_to_queue()
      */
-    public function push_to_queue($data): self
+    final public function push_to_queue($data): static
     {
         if ($data instanceof BgTaskInterface) {
             $this->pushToQueue($data);
@@ -114,9 +118,8 @@ class BgProcess extends \WP_Background_Process implements BgProcessInterface
 
     /**
      * {@inheritDoc}
-     * @see \WP_Background_Process::unlock_process()
      */
-    protected function unlock_process()
+    final protected function unlock_process()
     {
         // if the tasks generated any new tasks, save them
         $this->save();
@@ -127,7 +130,6 @@ class BgProcess extends \WP_Background_Process implements BgProcessInterface
     /**
      *
      * {@inheritDoc}
-     * @see \WP_Background_Process::task()
      */
     final protected function task($item)
     {

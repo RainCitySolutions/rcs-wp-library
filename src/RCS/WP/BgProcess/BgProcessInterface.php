@@ -7,38 +7,45 @@ namespace RCS\WP\BgProcess;
 interface BgProcessInterface
 {
     /**
-     * Add a task to the queue
+     * Add a task to the queue.
+     *
+     * Note, save must be called in order to persist queued items to a batch for processing.
      *
      * @param BgTaskInterface $task
      *
-     * @return self
+     * @return static
 
      * @see \WP_Background_Process::push_to_queue()
      */
-    public function pushToQueue(BgTaskInterface $task): self;
+    public function pushToQueue(BgTaskInterface $task): static;
 
     /**
-     * Add batch of tasks to the queue
+     * Add batch of tasks to the queue. 
+     * 
+     * Note, save must be called in order to persist queued items to a batch for processing.
      *
      * @param BgTaskInterface[] $tasks
      *
-     * @return $this
-
-     * @see \WP_Background_Process::push_to_queue()
+     * @return static
      */
-    public function pushBatchToQueue(array $tasks): self;
+    public function pushBatchToQueue(array $tasks): static;
 
     /**
-     * @see \WP_Background_Process::push_to_queue()
-     *
-     * @return void
+     * 
+     * Save the queued items for future processing.
+     * 
+     * @return static
+     * 
+     * @see \WP_Background_Process::save()
      */
     public function save();
 
     /**
-     * @see \WP_Background_Process::push_to_queue()
+     * Schedule the cron healthcheck and dispatch an async request to start processing the queue.
      *
-     * @return void
+     * @return array<mixed>|WP_Error|false HTTP Response array, WP_Error on failure, or false if not attempted.
+     * 
+     * @see \WP_Background_Process::dispatch()
      */
     public function dispatch();
 }
