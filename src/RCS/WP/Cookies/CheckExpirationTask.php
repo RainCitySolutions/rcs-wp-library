@@ -6,6 +6,7 @@ namespace RCS\WP\Cookies;
 
 use Override;
 use Psr\Log\LoggerInterface;
+use RCS\Traits\SerializeAsArrayTrait;
 use RCS\WP\BgProcess\BgProcessInterface;
 use RCS\WP\BgProcess\BgTaskInterface;
 
@@ -15,6 +16,8 @@ use RCS\WP\BgProcess\BgTaskInterface;
  */
 class CheckExpirationTask implements BgTaskInterface
 {
+    use SerializeAsArrayTrait;
+
     /**
      * 
      * @param string[] $optionNames 
@@ -27,10 +30,13 @@ class CheckExpirationTask implements BgTaskInterface
     public function run(BgProcessInterface $bgProcess, LoggerInterface $logger, array $params): bool
     {
         foreach ($this->optionNames as $optionName) {
-            /** @var CookieObject $cookie */
+            /** @var false|CookieObject $cookie */
             $cookie = \get_option($optionName);
 
-            if ($cookie->hasExpired()) {
+            if (
+                false !== $cookie &&
+                $cookie->hasExpired()
+            ) {
                 \delete_option($optionName);
             }
         }
