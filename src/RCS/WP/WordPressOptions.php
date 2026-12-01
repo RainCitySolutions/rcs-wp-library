@@ -22,13 +22,28 @@ abstract class WordPressOptions
         private readonly string $optionName,
         private readonly array $validKeys
     ) {
-        $stored = get_option($optionName, []);
+        $this->load();
+    }
+
+    /**
+     * Load the options from storage.
+     *
+     * Options are loaded at time of construction but this method allows a
+     * child class to force the options to be loaded again. This can be
+     * useful if the caller needs to know the current value of the options
+     * which may have been changed by another request/thread.
+     *
+     * @return void
+     */
+    protected function load(): void
+    {
+        $stored = \get_option($this->optionName, []);
         $stored = is_array($stored) ? $stored : [];
 
         // Build values in $validKeys order: fills missing keys, prunes stale ones,
         // and coerces anything non-scalar to ''.
         $values = [];
-        foreach ($validKeys as $key) {
+        foreach ($this->validKeys as $key) {
             $v = $stored[$key] ?? '';
             $values[$key] = is_scalar($v) ? (string) $v : '';
         }
@@ -36,7 +51,7 @@ abstract class WordPressOptions
         $this->values = $values;
 
         if ($values !== $stored) {
-            update_option($optionName, $values, false);
+            \update_option($this->optionName, $values, false);
         }
     }
 
@@ -101,7 +116,7 @@ abstract class WordPressOptions
      */
     public function save(): void
     {
-        update_option($this->optionName, $this->values, false);
+        \update_option($this->optionName, $this->values, false);
     }
 
     /**
