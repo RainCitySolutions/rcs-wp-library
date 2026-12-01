@@ -60,6 +60,11 @@ abstract class BgProcess extends \WP_Background_Process implements BgProcessInte
      */
     public function pushBatchToQueue(array $tasks): static
     {
+        // Reset data array in WP_Async_Request in case the A5hleyrich
+        // version is being used which doesn't reset the data array on
+        // save.
+        $this->data([]);
+
         foreach ($tasks as $task) {
             parent::push_to_queue($task);
         }
