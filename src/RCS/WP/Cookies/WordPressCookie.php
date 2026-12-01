@@ -11,8 +11,8 @@ use Psr\Log\LoggerInterface;
  * Class used to manage cookies within a WordPress environment.
  *
  * The value used for the HTTP cookie is a unique hash value. The hash value
- * is then used as the key for the actual value which is stored as WordPress
- * transient data. This prevents any internal data from being used in the
+ * is then used as the key for the actual value which is stored in the
+ * WordPress database. This prevents any internal data from being used in the
  * cookie value and keeps the HTTP cookie value to a fixed length.
  */
 class WordPressCookie
@@ -23,6 +23,7 @@ class WordPressCookie
      */
     private const HASH_PATTERN = '/^[0-9a-f]{64}$/D';
     public const COOKIE_PREFIX = '_cprn_cookie_';
+    private const DB_TABLE = 'rcs_wp_cookie';
 
     private string $hashValue;
 
@@ -96,21 +97,25 @@ class WordPressCookie
     {
         $value = null;
 
-        /** @var false|CookieObject $entry */
-        $entry = \get_option(self::COOKIE_PREFIX . $this->hashValue);
+        $cookieObj = $this->getCookieFromDb($this->hashValue);
 
-        if (false !== $entry) {
-            if ($entry->hasExpired()) {
-                \delete_option(self::COOKIE_PREFIX . $this->hashValue);
+        if ($cookieObj) {
+            if ($cookieObj->hasExpired()) {
+                $this->removeCookieFromDb($this->hashValue);
             } else {
-                $value = $entry->getValue();
+                $value = $cookieObj->getValue();
             }
         } else {
-            // Check for prior storage mechanism
-            $transient = \get_transient($this->hashValue);
+            /** @var false|CookieObject $entry */
+            $entry = \get_option(self::COOKIE_PREFIX . $this->hashValue);
 
-            if ($transient !== false) {
-                $value = $transient;
+            if (false !== $entry) {
+                if (!$entry->hasExpired()) {
+                    $value = $entry->getValue();
+                    self::addCookieToDb($this->hashValue, $entry);
+                }
+
+                \delete_option(self::COOKIE_PREFIX . $this->hashValue);
             }
         }
 
@@ -126,9 +131,9 @@ class WordPressCookie
      */
     public function setCookieValue(mixed $value): bool
     {
-        $entry = new CookieObject($value, $this->lifetime);
+        $cookie = new CookieObject($value, $this->lifetime);
 
-        return \update_option(self::COOKIE_PREFIX . $this->hashValue, $entry, false);
+        return $this->addCookieToDb($this->hashValue, $cookie);
     }
 
     /**
@@ -138,8 +143,93 @@ class WordPressCookie
      */
     public function deleteCookieValue(): void
     {
+        $this->removeCookieFromDb($this->hashValue);
         \delete_option(self::COOKIE_PREFIX . $this->hashValue);
-        \delete_transient($this->hashValue);
+    }
+
+    /**
+     * Delete any expired cookies.
+     * 
+     * @return int The number of cookies deleted
+     */
+    public static function deleteExpiredCookies(): int
+    {
+        global $wpdb;
+
+        $table = $wpdb->prefix . self::DB_TABLE;
+
+        $deletedRows = $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$table} WHERE expires < %d",
+                \time()
+            )
+        );
+
+        return $deletedRows;
+    }
+
+    /**
+     * Adds a cookie to the database.
+     * 
+     * Currently public to facility migration of non-db cookies.
+     * 
+     * @param string $hashKey
+     * @param CookieObject $cookie 
+     * 
+     * @return bool Returns true if the cookie was added or updated,
+     *      otherwise returns false.
+     */
+    public static final function addCookieToDb(string $hashKey, CookieObject $cookie): bool
+    {
+        global $wpdb;
+
+        $data = [
+            'hash_key' => $hashKey,
+            'expires' => $cookie->getExpires(),
+            'value' => maybe_serialize($cookie->getValue())
+        ];
+
+        $format = [
+            '%s',
+            '%d',
+            '%s'
+        ];
+
+        $rowCnt = $wpdb->replace($wpdb->prefix . self::DB_TABLE, $data, $format);
+
+        if (0 == $rowCnt) {
+            $rowCnt = $wpdb->insert($wpdb->prefix . self::DB_TABLE, $data, $format);
+        }
+
+        return 0 != $rowCnt;
+    }
+
+    private function getCookieFromDb(string $hashKey): ?CookieObject
+    {
+        global $wpdb;
+        $result = null;
+        $table = $wpdb->prefix . self::DB_TABLE;
+
+        $row = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT hash_key, expires, value FROM {$table} WHERE hash_key = %s",
+                $hashKey
+            ),
+            OBJECT
+        );
+
+        if ($row) {
+            $result = CookieObject::fromStdClass($row);
+        }
+
+        return $result;
+    }
+
+    private function removeCookieFromDb(string $hashKey): void
+    {
+        global $wpdb;
+
+        $wpdb->delete($wpdb->prefix . self::DB_TABLE, ['hash_key' => $hashKey], ['%s']);
     }
 }
 

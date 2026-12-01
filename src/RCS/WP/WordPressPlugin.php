@@ -9,8 +9,6 @@ use RCS\Cache\DataCache;
 use RCS\Logging\LastErrorLogger;
 use RCS\Logging\Timer;
 use RCS\Logging\TimerInterface;
-use RCS\WP\BgProcess\BgProcess;
-use RCS\WP\BgProcess\BgProcessInterface;
 use RCS\WP\Cookies\CookieCronJob;
 use RCS\WP\Database\DatabaseUpdater;
 use RCS\WP\Shortcodes\EmailShortCode;
