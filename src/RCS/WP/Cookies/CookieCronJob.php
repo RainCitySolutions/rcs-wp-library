@@ -18,7 +18,10 @@ class CookieCronJob extends CronJob
         LoggerInterface $logger
     ) {
         parent::__construct($logger);
-        parent::initializeCronJob('cprn_cookie_cron', 'daily');
+
+        if (WordPressCookie::cookieTableExists()) {
+            parent::initializeCronJob('cprn_cookie_cron', 'daily');
+        }
     }
 
     #[Override]

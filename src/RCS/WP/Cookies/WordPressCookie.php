@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace RCS\WP\Cookies;
 
-use RuntimeException;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Class used to manage cookies within a WordPress environment.
@@ -22,7 +22,6 @@ class WordPressCookie
      * Matches the output of hash('sha256', ...): 64 lowercase hex characters.
      */
     private const HASH_PATTERN = '/^[0-9a-f]{64}$/D';
-    public const COOKIE_PREFIX = '_cprn_cookie_';
     private const DB_TABLE = 'rcs_wp_cookie';
 
     private string $hashValue;
@@ -76,6 +75,52 @@ class WordPressCookie
     }
 
     /**
+     * Checks if the cookie table exists.
+     *
+     * Used by the cron job to circumvent initializing the job if the table
+     * doesn't exist.
+     *
+     * @return bool True if the table exists, otherwise false.
+     */
+    public static function cookieTableExists(): bool
+    {
+        global $wpdb;
+
+        // Include the WordPress table prefix if not already passed
+        $tableName = $wpdb->prefix . self::DB_TABLE;
+
+        // Escape underscores and prepare the query safely
+        $query = $wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($tableName));
+
+        // Compare the returned string directly to the expected table name
+        return $wpdb->get_var($query) === $tableName;
+    }
+
+    /**
+     * Should be called via a register_activation_hook() to create or update
+     * the cookie table.
+     *
+     */
+    public static function createCookieTable(): void
+    {
+        global $wpdb;
+
+        $tableName = $wpdb->prefix . self::DB_TABLE;
+        $charset_collate = $wpdb->get_charset_collate();
+
+        $sql = "CREATE TABLE $tableName (
+            hash_key varchar(64) NOT NULL,
+            expires bigint NOT NULL,
+            value longtext NOT NULL,
+            PRIMARY KEY  (hash_key),
+            KEY expires (expires)
+        ) $charset_collate;";
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        dbDelta($sql);
+    }
+
+    /**
      * Determines whether a value, such as one read from $_COOKIE, is a
      * well-formed hash value.
      *
@@ -105,18 +150,6 @@ class WordPressCookie
             } else {
                 $value = $cookieObj->getValue();
             }
-        } else {
-            /** @var false|CookieObject $entry */
-            $entry = \get_option(self::COOKIE_PREFIX . $this->hashValue);
-
-            if (false !== $entry) {
-                if (!$entry->hasExpired()) {
-                    $value = $entry->getValue();
-                    self::addCookieToDb($this->hashValue, $entry);
-                }
-
-                \delete_option(self::COOKIE_PREFIX . $this->hashValue);
-            }
         }
 
         return $value;
@@ -144,7 +177,6 @@ class WordPressCookie
     public function deleteCookieValue(): void
     {
         $this->removeCookieFromDb($this->hashValue);
-        \delete_option(self::COOKIE_PREFIX . $this->hashValue);
     }
 
     /**
@@ -238,4 +270,6 @@ class WordPressCookie
  * is not currently set (or is invalid) and cannot be set because data has
  * already been sent to the browser.
  */
-class WordPressCookieException extends RuntimeException {}
+class WordPressCookieException extends RuntimeException
+{
+}

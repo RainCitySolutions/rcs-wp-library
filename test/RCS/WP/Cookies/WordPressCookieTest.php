@@ -22,10 +22,6 @@ use RuntimeException;
 
 /*
  * WordPressCookie keeps cookie values in a custom database table ($wpdb).
- * Values written by the prior option-based storage are still honoured on read:
- * a WordPress option (a CookieObject) is read as a fallback, migrated into the
- * table if it hasn't expired, and then deleted. Transients are no longer used
- * at all.
  *
  * Test approach:
  *
@@ -266,27 +262,6 @@ final class WordPressCookieTest extends TestCase
         return $rows;
     }
 
-    /**
-     * Stubs the option functions that the class uses (read and delete) with
-     * an in-memory store and returns a reference to it. A missing option
-     * reads as false, as in WordPress.
-     *
-     * @return array<string, mixed>
-     */
-    private function &fakeOptions(): array
-    {
-        /** @var array<string, mixed> $store */
-        $store = [];
-        Functions\when('get_option')->alias(static function (string $k) use (&$store): mixed {
-            return $store[$k] ?? false;
-        });
-        Functions\when('delete_option')->alias(static function (string $k) use (&$store): bool {
-            unset($store[$k]);
-            return true;
-        });
-        return $store;
-    }
-
     // ---------------------------------------------------------------
     // Construction: cookie already present
     // ---------------------------------------------------------------
@@ -313,7 +288,6 @@ final class WordPressCookieTest extends TestCase
         $rows = &$this->fakeDb();
         $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, 'mine', self::NOW + 3600);
         $rows[self::OTHER_HASH] = self::row(self::OTHER_HASH, 'not mine', self::NOW + 3600);
-        Functions\expect('get_option')->never();
 
         $this->assertSame('mine', $this->withExistingCookie()->getCookieValue());
     }
@@ -330,18 +304,18 @@ final class WordPressCookieTest extends TestCase
         $valid = str_repeat('a', 64);
 
         return [
-            'empty string'        => [''],
-            'too short'           => [str_repeat('a', 63)],
-            'too long'            => [str_repeat('a', 65)],
-            'trailing newline'    => [$valid . "\n"],
-            'non-hex characters'  => [str_repeat('g', 64)],
-            'uppercase hex'       => [str_repeat('A', 64)],
-            'path traversal'      => ['../../etc/passwd'],
-            'sql-ish'             => ["' OR 1=1 --"],
-            'leading whitespace'  => [' ' . substr($valid, 1)],
-            'null byte'           => [substr($valid, 0, 63) . "\0"],
-            'array'               => [[$valid]],
-            'nested array'        => [['a' => ['b' => $valid]]],
+            'empty string' => [''],
+            'too short' => [str_repeat('a', 63)],
+            'too long' => [str_repeat('a', 65)],
+            'trailing newline' => [$valid . "\n"],
+            'non-hex characters' => [str_repeat('g', 64)],
+            'uppercase hex' => [str_repeat('A', 64)],
+            'path traversal' => ['../../etc/passwd'],
+            'sql-ish' => ["' OR 1=1 --"],
+            'leading whitespace' => [' ' . substr($valid, 1)],
+            'null byte' => [substr($valid, 0, 63) . "\0"],
+            'array' => [[$valid]],
+            'nested array' => [['a' => ['b' => $valid]]],
         ];
     }
 
@@ -354,7 +328,7 @@ final class WordPressCookieTest extends TestCase
     public static function nonHashValuesProvider(): array
     {
         return self::invalidCookieValuesProvider() + [
-            'null'    => [null],
+            'null' => [null],
             'integer' => [123],
             'boolean' => [true],
         ];
@@ -375,11 +349,6 @@ final class WordPressCookieTest extends TestCase
             ->once()
             ->with(self::COOKIE_NAME, $expectedHash, self::NOW + 86400, '/', '', false, true)
             ->andReturn(true);
-
-        // The invalid client value must never be used as a row, option or transient key.
-        Functions\expect('get_option')->once()->with($expectedKey)->andReturn(false);
-        Functions\expect('delete_option')->once()->with($expectedKey);
-        Functions\expect('delete_transient')->never();
 
         $cookie = $this->makeCookie();
         $cookie->getCookieValue();
@@ -545,7 +514,6 @@ final class WordPressCookieTest extends TestCase
         foreach (['get_row', 'replace', 'insert', 'delete', 'query'] as $method) {
             $wpdb->shouldNotReceive($method);
         }
-        Functions\expect('get_option')->never();
 
         $this->makeCookie();
     }
@@ -607,9 +575,6 @@ final class WordPressCookieTest extends TestCase
     {
         $this->clock();
         $this->fakeDb();
-        // WordPress returns false for a missing option. Transients are no longer read.
-        Functions\expect('get_option')->once()->with(self::optionKey(self::EXISTING_HASH))->andReturn(false);
-        Functions\expect('get_transient')->never();
 
         $this->assertNull($this->withExistingCookie()->getCookieValue());
     }
@@ -625,7 +590,6 @@ final class WordPressCookieTest extends TestCase
             )
             ->andReturn('PREPARED_SELECT');
         $wpdb->shouldReceive('get_row')->once()->with('PREPARED_SELECT', OBJECT)->andReturn(null);
-        Functions\when('get_option')->justReturn(false);
 
         $this->assertNull($this->withExistingCookie()->getCookieValue());
     }
@@ -636,16 +600,16 @@ final class WordPressCookieTest extends TestCase
     public static function storedValuesProvider(): array
     {
         return [
-            'string'        => ['hello'],
-            'integer'       => [123],
-            'zero'          => [0],
-            'empty string'  => [''],
-            'null'          => [null],
-            'true'          => [true],
-            'false'         => [false],
-            'empty array'   => [[]],
-            'array'         => [['a' => 1, 'b' => [2, 3]]],
-            'object'        => [(object) ['x' => 'y']],
+            'string' => ['hello'],
+            'integer' => [123],
+            'zero' => [0],
+            'empty string' => [''],
+            'null' => [null],
+            'true' => [true],
+            'false' => [false],
+            'empty array' => [[]],
+            'array' => [['a' => 1, 'b' => [2, 3]]],
+            'object' => [(object) ['x' => 'y']],
         ];
     }
 
@@ -655,10 +619,6 @@ final class WordPressCookieTest extends TestCase
         $this->clock();
         $rows = &$this->fakeDb();
         $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, $value, self::NOW + 3600);
-
-        // A stored row is authoritative, even when its value is null or false.
-        Functions\expect('get_option')->never();
-        Functions\expect('get_transient')->never();
 
         $this->assertEquals($value, $this->withExistingCookie()->getCookieValue());
     }
@@ -680,9 +640,6 @@ final class WordPressCookieTest extends TestCase
         $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, 'old', self::NOW - 10);
         $rows[self::OTHER_HASH] = self::row(self::OTHER_HASH, 'other', self::NOW + 3600);
 
-        // An expired row must not fall back to the legacy option storage.
-        Functions\expect('get_option')->never();
-
         $this->assertNull($this->withExistingCookie()->getCookieValue());
         $this->assertArrayNotHasKey(self::EXISTING_HASH, $rows);
         $this->assertArrayHasKey(self::OTHER_HASH, $rows, 'Other cookies are left alone');
@@ -694,9 +651,9 @@ final class WordPressCookieTest extends TestCase
     public static function expiryBoundaryProvider(): array
     {
         return [
-            'at the expiry second'  => [0, false],
-            'one second before'     => [1, false],
-            'one second past'       => [-1, true],
+            'at the expiry second' => [0, false],
+            'one second before' => [1, false],
+            'one second past' => [-1, true],
         ];
     }
 
@@ -706,7 +663,6 @@ final class WordPressCookieTest extends TestCase
         $this->clock();
         $rows = &$this->fakeDb();
         $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, 'v', self::NOW + $secondsRemaining);
-        Functions\when('get_option')->justReturn(false);
 
         $value = $this->withExistingCookie()->getCookieValue();
 
@@ -715,16 +671,6 @@ final class WordPressCookieTest extends TestCase
         } else {
             $this->assertSame('v', $value);
         }
-    }
-
-    public function testDatabaseRowTakesPrecedenceOverLegacyOption(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, 'from db', self::NOW + 3600);
-        Functions\expect('get_option')->never();
-
-        $this->assertSame('from db', $this->withExistingCookie()->getCookieValue());
     }
 
     public function testGetCookieValueUsesGeneratedHashForNewCookie(): void
@@ -739,114 +685,6 @@ final class WordPressCookieTest extends TestCase
         $rows[$hash] = self::row($hash, 'value', self::NOW + 3600);
 
         $this->assertSame('value', $this->makeCookie()->getCookieValue());
-    }
-
-    // ---------------------------------------------------------------
-    // getCookieValue(): legacy option fallback and migration
-    // ---------------------------------------------------------------
-
-    public function testLegacyOptionIsReturnedAndMigratedToDatabase(): void
-    {
-        $now = &$this->clock();
-        $rows = &$this->fakeDb();
-
-        $legacy = new CookieObject('legacy', 3600); // expires at NOW + 3600
-        $now = self::NOW + 100;
-
-        Functions\expect('get_option')
-            ->once()
-            ->with(self::optionKey(self::EXISTING_HASH))
-            ->andReturn($legacy);
-        Functions\when('delete_option')->justReturn(true);
-
-        $this->assertSame('legacy', $this->withExistingCookie()->getCookieValue());
-
-        $this->assertArrayHasKey(self::EXISTING_HASH, $rows);
-        $this->assertSame('legacy', $rows[self::EXISTING_HASH]['value']);
-        $this->assertSame(
-            self::NOW + 3600,
-            $rows[self::EXISTING_HASH]['expires'],
-            'Migration keeps the original expiry instead of extending it'
-        );
-    }
-
-    public function testMigratedLegacyValueIsServedFromDatabaseOnNextRead(): void
-    {
-        $this->clock();
-        $this->fakeDb();
-
-        // once(): the second read must not go back to the option.
-        Functions\expect('get_option')->once()->andReturn(new CookieObject('legacy', 3600));
-        Functions\when('delete_option')->justReturn(true);
-
-        $cookie = $this->withExistingCookie();
-
-        $this->assertSame('legacy', $cookie->getCookieValue());
-    }
-
-    public function testLegacyOptionWithComplexValueIsMigrated(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $value = ['a' => 1, 'b' => [2, 3]];
-
-        Functions\when('get_option')->justReturn(new CookieObject($value, 3600));
-        Functions\when('delete_option')->justReturn(true);
-
-        $cookie = $this->withExistingCookie();
-
-        $this->assertSame($value, $cookie->getCookieValue());
-        $this->assertSame(serialize($value), $rows[self::EXISTING_HASH]['value']);
-        $this->assertSame($value, $cookie->getCookieValue(), 'Reads back from the migrated row');
-    }
-
-    public function testExpiredLegacyOptionIsDeletedAndNotMigrated(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $key = self::optionKey(self::EXISTING_HASH);
-
-        Functions\expect('get_option')->once()->with($key)->andReturn(new CookieObject('old', -10));
-        Functions\expect('delete_option')->once()->with($key);
-        Functions\expect('get_transient')->never();
-
-        $this->assertNull($this->withExistingCookie()->getCookieValue());
-        $this->assertSame([], $rows);
-    }
-
-    public function testUnexpiredLegacyOptionIsDeletedAfterMigration(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $options = &$this->fakeOptions();
-        $key = self::optionKey(self::EXISTING_HASH);
-        $options[$key] = new CookieObject('fresh', 3600);
-
-        $this->assertSame('fresh', $this->withExistingCookie()->getCookieValue());
-
-        $this->assertArrayHasKey(self::EXISTING_HASH, $rows, 'Value now lives in the table');
-        $this->assertArrayNotHasKey($key, $options, 'The legacy option is removed once migrated');
-    }
-
-    public function testLegacyOptionIsNotDeletedWhenTheRowIsFound(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, 'v', self::NOW + 3600);
-        Functions\expect('get_option')->never();
-        Functions\expect('delete_option')->never();
-
-        $this->withExistingCookie()->getCookieValue();
-    }
-
-    public function testLegacyTransientsAreNoLongerRead(): void
-    {
-        $this->clock();
-        $this->fakeDb();
-        Functions\when('get_option')->justReturn(false);
-        Functions\expect('get_transient')->never();
-
-        $this->assertNull($this->withExistingCookie()->getCookieValue());
     }
 
     // ---------------------------------------------------------------
@@ -897,16 +735,6 @@ final class WordPressCookieTest extends TestCase
         $this->assertSame(serialize($object), $rows[self::EXISTING_HASH]['value']);
     }
 
-    public function testSetCookieValueDoesNotUseOptionsOrTransients(): void
-    {
-        $this->clock();
-        $this->fakeDb();
-        Functions\expect('update_option')->never();
-        Functions\expect('set_transient')->never();
-
-        $this->withExistingCookie()->setCookieValue('x');
-    }
-
     public function testSetCookieValueReturnsTrueWhenReplaceOverwritesExistingRow(): void
     {
         $this->clock();
@@ -925,7 +753,7 @@ final class WordPressCookieTest extends TestCase
     {
         return [
             'zero rows affected' => [0],
-            'database error'     => [false],
+            'database error' => [false],
         ];
     }
 
@@ -962,7 +790,6 @@ final class WordPressCookieTest extends TestCase
     {
         $now = &$this->clock();
         $rows = &$this->fakeDb();
-        Functions\when('get_option')->justReturn(false);
 
         $cookie = $this->withExistingCookie(1800);
         $cookie->setCookieValue('x');
@@ -980,7 +807,6 @@ final class WordPressCookieTest extends TestCase
     {
         $now = &$this->clock();
         $rows = &$this->fakeDb();
-        Functions\when('get_option')->justReturn(false);
 
         $cookie = $this->withExistingCookie();
         $cookie->setCookieValue('x');
@@ -1008,7 +834,6 @@ final class WordPressCookieTest extends TestCase
     {
         $this->clock();
         $this->fakeDb();
-        Functions\when('get_option')->justReturn(false);
 
         $cookie = $this->withExistingCookie();
         $cookie->setCookieValue($value);
@@ -1033,7 +858,6 @@ final class WordPressCookieTest extends TestCase
     {
         $this->clock();
         $rows = &$this->fakeDb();
-        Functions\when('get_option')->justReturn(false);
 
         $_COOKIE[self::COOKIE_NAME] = self::EXISTING_HASH;
         $this->makeCookie()->setCookieValue('one');
@@ -1050,15 +874,12 @@ final class WordPressCookieTest extends TestCase
     // deleteCookieValue()
     // ---------------------------------------------------------------
 
-    public function testDeleteCookieValueRemovesRowAndLegacyOption(): void
+    public function testDeleteCookieValueRemovesRow(): void
     {
         $this->clock();
         $rows = &$this->fakeDb();
         $rows[self::EXISTING_HASH] = self::row(self::EXISTING_HASH, 'v', self::NOW + 3600);
         $rows[self::OTHER_HASH] = self::row(self::OTHER_HASH, 'other', self::NOW + 3600);
-
-        Functions\expect('delete_option')->once()->with(self::optionKey(self::EXISTING_HASH));
-        Functions\expect('delete_transient')->never();
 
         $this->withExistingCookie()->deleteCookieValue();
 
@@ -1071,7 +892,6 @@ final class WordPressCookieTest extends TestCase
         $wpdb->shouldReceive('delete')
             ->once()
             ->with(self::TABLE, ['hash_key' => self::EXISTING_HASH], ['%s']);
-        Functions\when('delete_option')->justReturn(true);
 
         $this->withExistingCookie()->deleteCookieValue();
     }
@@ -1079,7 +899,6 @@ final class WordPressCookieTest extends TestCase
     public function testDeleteWhenNothingIsStoredDoesNotFail(): void
     {
         $this->fakeDb();
-        Functions\when('delete_option')->justReturn(false);
 
         $this->withExistingCookie()->deleteCookieValue();
 
@@ -1090,7 +909,6 @@ final class WordPressCookieTest extends TestCase
     {
         $this->clock();
         $this->fakeDb();
-        $this->fakeOptions();
 
         $cookie = $this->withExistingCookie();
         $cookie->setCookieValue('temp');
@@ -1099,53 +917,10 @@ final class WordPressCookieTest extends TestCase
         $this->assertNull($cookie->getCookieValue());
     }
 
-    public function testDeleteRemovesUnmigratedLegacyOption(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $options = &$this->fakeOptions();
-        $key = self::optionKey(self::EXISTING_HASH);
-        $options[$key] = new CookieObject('legacy', 3600);
-
-        $cookie = $this->withExistingCookie();
-        $cookie->deleteCookieValue();
-
-        $this->assertArrayNotHasKey($key, $options);
-        $this->assertSame([], $rows);
-        $this->assertNull($cookie->getCookieValue(), 'The legacy value must not be migrated back');
-    }
-
-    public function testDeleteAfterMigrationRemovesTheMigratedRow(): void
-    {
-        $this->clock();
-        $rows = &$this->fakeDb();
-        $options = &$this->fakeOptions();
-        $options[self::optionKey(self::EXISTING_HASH)] = new CookieObject('legacy', 3600);
-
-        $cookie = $this->withExistingCookie();
-        $this->assertSame('legacy', $cookie->getCookieValue());
-        $this->assertArrayHasKey(self::EXISTING_HASH, $rows);
-
-        $cookie->deleteCookieValue();
-
-        $this->assertSame([], $rows);
-        $this->assertNull($cookie->getCookieValue());
-    }
-
-    public function testDeleteDoesNotUseTransients(): void
-    {
-        $this->fakeDb();
-        Functions\when('delete_option')->justReturn(true);
-        Functions\expect('delete_transient')->never();
-
-        $this->withExistingCookie()->deleteCookieValue();
-    }
-
     public function testDeleteDoesNotTouchHttpCookie(): void
     {
         $this->fakeDb();
         Functions\expect('setcookie')->never();
-        Functions\when('delete_option')->justReturn(true);
 
         $this->withExistingCookie()->deleteCookieValue();
     }
