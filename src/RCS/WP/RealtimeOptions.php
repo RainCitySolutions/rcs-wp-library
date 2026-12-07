@@ -15,6 +15,17 @@ use RCS\WP\WordPressOptions;
  */
 class RealtimeOptions extends WordPressOptions
 {
+    /**
+     *
+     * {@inheritDoc}
+     */
+    public function __construct(
+        string $optionName,
+        array $validKeys
+    ) {
+        parent::__construct($optionName, $validKeys);
+    }
+
     #[Override]
     public function getValue(string $key): ?string
     {
