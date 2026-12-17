@@ -77,7 +77,9 @@ abstract class WordPressPlugin
      * 
      * @return void
      */
-    protected function onConstruct(): void {}
+    protected function onConstruct(): void
+    {
+    }
 
     private function __construct(
         string $entryPointFile
@@ -138,7 +140,9 @@ abstract class WordPressPlugin
      * 
      * @return void
      */
-    protected function initialize(ContainerInterface $container): void {}
+    protected function initialize(ContainerInterface $container): void
+    {
+    }
 
     /**
      * Perform any initialization needed at the time of instantiation.
@@ -186,7 +190,7 @@ abstract class WordPressPlugin
 
         $containerProps = [
             self::PLUGIN_ENTRYPOINT => $entryPointFile,
-            PluginInfoInterface::class => $this->pluginInfo,
+            //            PluginInfoInterface::class => $this->pluginInfo,  // 20261216 - included in the definitions
         ];
 
         $containerBuilder = new ContainerBuilder();
@@ -195,9 +199,10 @@ abstract class WordPressPlugin
         $containerBuilder->addDefinitions($this->getDefinitions());
 
         // 20260317 - stop using compiled container as it misses providing some parameters to objects
-        //         if (!file_exists(get_home_path() . 'wp-config-local.php')) {
-        //             $containerBuilder->enableCompilation(self::getCompiledContainerPath($entryPointFile));
-        //         }
+        // 20261216 - start using the compiled container again
+        if (!file_exists(get_home_path() . 'wp-config-local.php')) {
+            $containerBuilder->enableCompilation($this->pluginInfo->getPath());
+        }
 
         $container = $containerBuilder->build();
 
@@ -259,7 +264,9 @@ abstract class WordPressPlugin
      * {@link AdminSettingsTab::onEnqueueScripts()} function for registering
      * tab specific scripts and styles.
      */
-    public function onAdminEnqueueScripts(): void {}
+    public function onAdminEnqueueScripts(): void
+    {
+    }
 
 
     /**
@@ -269,7 +276,9 @@ abstract class WordPressPlugin
      * scripts and styles. This function should be used for any scripts
      * or styles that need to be available on any public page.
      */
-    public function onWpEnqueueScripts(): void {}
+    public function onWpEnqueueScripts(): void
+    {
+    }
 
 
     /**
@@ -494,9 +503,10 @@ abstract class WordPressPlugin
             // DSN for Symfony/LockFactory
             'lock.dsn' => fn() => $_ENV['LOCK_DSN'] ?? 'memcached://127.0.0.1:11211',
 
-            PersistingStoreInterface::class => function (ContainerInterface $c): PersistingStoreInterface {
-                return StoreFactory::createStore($c->get('lock.dsn'));
-            },
+            PluginInfoInterface::class => \DI\autowire(PluginInfo::class)
+                ->constructor(\DI\get(self::PLUGIN_ENTRYPOINT)),
+
+            PersistingStoreInterface::class => fn(ContainerInterface $c) => StoreFactory::createStore($c->get('lock.dsn')),
             LockFactory::class => \DI\autowire(),
 
             \Psr\Http\Client\ClientInterface::class => \DI\autowire(\GuzzleHttp\Client::class),
@@ -517,6 +527,8 @@ abstract class WordPressPlugin
             LastErrorLogger::class => \DI\autowire(),
             EmailShortCode::class => \DI\autowire(),
             UsernameShortCode::class => \DI\autowire(),
+
+            CookieCronJob::class => \DI\autowire(),
         ];
     }
 }
