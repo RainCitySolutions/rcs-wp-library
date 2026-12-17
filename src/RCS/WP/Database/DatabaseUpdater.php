@@ -78,9 +78,6 @@ class DatabaseUpdater
                         // Dispatch any tasks which may have been created during the upgrades
                         $this->logger->info('Dispatching background tasks');
                         $this->bgProcess->dispatch();
-
-                        // Delete the compiled DI Container on a database/plugin update
-                        @unlink($this->pluginInfo->getPath() . 'CompiledContainer.php');
                     }
                 } finally {
                     $lock->release();
