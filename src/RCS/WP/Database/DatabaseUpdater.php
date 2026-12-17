@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace RCS\WP\Database;
 
-use RCS\WP\PluginInfoInterface;
-use RCS\WP\BgProcess\BgProcessInterface;
 use Psr\Log\LoggerInterface;
+use RCS\WP\BgProcess\BgProcessInterface;
+use RCS\WP\PluginInfoInterface;
 use RCS\WP\WordPressOptions;
 use Symfony\Component\Lock\Exception\LockAcquiringException;
 use Symfony\Component\Lock\Exception\LockConflictedException;
@@ -78,6 +78,9 @@ class DatabaseUpdater
                         // Dispatch any tasks which may have been created during the upgrades
                         $this->logger->info('Dispatching background tasks');
                         $this->bgProcess->dispatch();
+
+                        // Delete the compiled DI Container on a database/plugin update
+                        @unlink($this->pluginInfo->getPath() . 'CompiledContainer.php');
                     }
                 } finally {
                     $lock->release();
