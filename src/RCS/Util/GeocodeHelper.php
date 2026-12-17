@@ -1,5 +1,5 @@
 <?php
-declare(strict_types = 1);
+declare(strict_types=1);
 namespace RCS\Util;
 
 use Geocoder\Location;
@@ -15,14 +15,12 @@ class GeocodeHelper
     /**
      *
      * @param Provider $geocodeProvider An implementation of Provider.
-     * @param LoggerInterface $logger Optional. If provided, will be used for
-     *      logging any errors that occur.
+     * @param LoggerInterface $logger
      */
     public function __construct(
         private Provider $geocodeProvider,
-        private ?LoggerInterface $logger = null
-        )
-    {
+        private LoggerInterface $logger
+    ) {
     }
 
     /**
@@ -46,9 +44,10 @@ class GeocodeHelper
         if ($geoLocation) {
             $country = $geoLocation->getCountry();
 
-            if ($country &&
-                in_array($country->getCode(), $countries))
-            {
+            if (
+                $country &&
+                in_array($country->getCode(), $countries)
+            ) {
                 $result = true;
             }
         }
@@ -131,8 +130,8 @@ class GeocodeHelper
             ->setCountry($location->getCountry()?->getName() ?? '')
             ->setLatitude($location->getCoordinates()?->getLatitude() ?? 0.0)
             ->setLongitude($location->getCoordinates()?->getLongitude() ?? 0.0)
-            ;
+        ;
 
-            return $result;
+        return $result;
     }
 }
