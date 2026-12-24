@@ -210,9 +210,17 @@ abstract class WordPressPlugin
             $container,
             [
                 LastErrorLogger::class,
-                CookieCronJob::class,
             ]
         );
+
+        if (\wp_doing_cron()) {
+            $this->loadContainerClasses(
+                $container,
+                [
+                    CookieCronJob::class,
+                ]
+            );
+        }
 
         if (is_admin()) {
             $this->loadContainerClasses(
