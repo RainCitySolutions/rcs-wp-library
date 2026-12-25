@@ -11,7 +11,7 @@ namespace RCS\WP;
 abstract class WordPressOptions
 {
     /** @var array<string, string> */
-    private array $values = array();
+    private array $values = [];
 
     /**
      * 
@@ -22,36 +22,40 @@ abstract class WordPressOptions
         private readonly string $optionName,
         private readonly array $validKeys
     ) {
-        $this->load();
     }
 
     /**
      * Load the options from storage.
      *
-     * Options are loaded at time of construction but this method allows a
-     * child class to force the options to be loaded again. This can be
-     * useful if the caller needs to know the current value of the options
-     * which may have been changed by another request/thread.
+     * The $reload paramater can be passed as true by a child class to force
+     * the options to be loaded again. This can be useful if the caller needs
+     * to know the current value of the options which may have been changed
+     * by another request/thread.
+     *
+     * @param bool $reload Optional, defaults to false. If true, forces the
+     *      options to be reloaded from the store.
      *
      * @return void
      */
-    protected function load(): void
+    protected function load(bool $reload = false): void
     {
-        $stored = \get_option($this->optionName, []);
-        $stored = is_array($stored) ? $stored : [];
+        if ($reload || empty($this->values)) {
+            $stored = \get_option($this->optionName, []);
+            $stored = \is_array($stored) ? $stored : [];
 
-        // Build values in $validKeys order: fills missing keys, prunes stale ones,
-        // and coerces anything non-scalar to ''.
-        $values = [];
-        foreach ($this->validKeys as $key) {
-            $v = $stored[$key] ?? '';
-            $values[$key] = is_scalar($v) ? (string) $v : '';
-        }
+            // Build values in $validKeys order: fills missing keys, prunes stale ones,
+            // and coerces anything non-scalar to ''.
+            $values = [];
+            foreach ($this->validKeys as $key) {
+                $v = $stored[$key] ?? '';
+                $values[$key] = \is_scalar($v) ? (string) $v : '';
+            }
 
-        $this->values = $values;
+            $this->values = $values;
 
-        if ($values !== $stored) {
-            \update_option($this->optionName, $values, false);
+            if ($values !== $stored) {
+                \update_option($this->optionName, $values, false);
+            }
         }
     }
 
@@ -72,6 +76,8 @@ abstract class WordPressOptions
      */
     public function getValues(): array
     {
+        $this->load();
+
         return $this->values;
     }
 
@@ -87,6 +93,8 @@ abstract class WordPressOptions
     public function setValue(string $key, string $value): bool
     {
         $result = false;
+
+        $this->load();
 
         if ($this->isValidKey($key)) {
             $this->values[$key] = $value;
@@ -107,6 +115,8 @@ abstract class WordPressOptions
      */
     public function getValue(string $key): ?string
     {
+        $this->load();
+
         return $this->isValidKey($key) ? $this->values[$key] : null;
     }
 
@@ -116,6 +126,8 @@ abstract class WordPressOptions
      */
     public function save(): void
     {
+        $this->load();
+
         \update_option($this->optionName, $this->values, false);
     }
 
@@ -128,6 +140,6 @@ abstract class WordPressOptions
      */
     public function isValidKey(string $key): bool
     {
-        return in_array($key, $this->validKeys, true);
+        return \in_array($key, $this->validKeys, true);
     }
 }

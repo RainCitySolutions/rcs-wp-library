@@ -29,7 +29,8 @@ class RealtimeOptions extends WordPressOptions
     #[Override]
     public function getValue(string $key): ?string
     {
-        parent::load();
+        // force the options to be reloaded from stoarge
+        parent::load(true);
 
         return parent::getValue($key);
     }
@@ -37,7 +38,8 @@ class RealtimeOptions extends WordPressOptions
     #[Override]
     public function getValues(): array
     {
-        parent::load();
+        // force the options to be reloaded from stoarge
+        parent::load(true);
 
         return parent::getValues();
     }
