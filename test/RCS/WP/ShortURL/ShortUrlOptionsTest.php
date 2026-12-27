@@ -47,7 +47,7 @@ final class ShortUrlOptionsTest extends TestCase
     {
         Functions\when('get_option')->alias(
             static fn(string $name, mixed $default = false): mixed =>
-            $name === self::NAME ? $stored : $default
+                $name === self::NAME ? $stored : $default
         );
     }
 
@@ -116,7 +116,8 @@ final class ShortUrlOptionsTest extends TestCase
         );
         $this->allowUpdates();
 
-        new ShortUrlOptions();
+        $options = new ShortUrlOptions();
+        $options->getValues();
 
         $this->assertSame([self::NAME], $requested);
     }
@@ -156,9 +157,9 @@ final class ShortUrlOptionsTest extends TestCase
     {
         return [
             'false (option missing)' => [false],
-            'null'                   => [null],
-            'string'                 => ['https://rc.example/'],
-            'int'                    => [42],
+            'null' => [null],
+            'string' => ['https://rc.example/'],
+            'int' => [42],
         ];
     }
 
@@ -178,7 +179,7 @@ final class ShortUrlOptionsTest extends TestCase
     {
         $this->givenStoredOption([
             ShortUrlOptions::URL_PREFIX => 'https://rc.example/',
-            'oldKey'                    => 'obsolete',
+            'oldKey' => 'obsolete',
         ]);
         Functions\expect('update_option')
             ->once()
@@ -207,14 +208,14 @@ final class ShortUrlOptionsTest extends TestCase
     public static function coercionProvider(): array
     {
         return [
-            'string'      => ['abc', 'abc'],
-            'int'         => [123, '123'],
-            'float'       => [1.5, '1.5'],
-            'true'        => [true, '1'],
-            'false'       => [false, ''],
-            'null'        => [null, ''],
-            'array'       => [['x'], ''],
-            'object'      => [new \stdClass(), ''],
+            'string' => ['abc', 'abc'],
+            'int' => [123, '123'],
+            'float' => [1.5, '1.5'],
+            'true' => [true, '1'],
+            'false' => [false, ''],
+            'null' => [null, ''],
+            'array' => [['x'], ''],
+            'object' => [new \stdClass(), ''],
         ];
     }
 
@@ -228,10 +229,10 @@ final class ShortUrlOptionsTest extends TestCase
     public static function prefixProvider(): array
     {
         return [
-            'with trailing slash'    => ['https://rc.example/'],
+            'with trailing slash' => ['https://rc.example/'],
             'without trailing slash' => ['https://rc.example'],
-            'path style prefix'      => ['/go/'],
-            'unicode'                => ['https://例え.jp/s/'],
+            'path style prefix' => ['/go/'],
+            'unicode' => ['https://例え.jp/s/'],
         ];
     }
 
@@ -289,11 +290,11 @@ final class ShortUrlOptionsTest extends TestCase
     public static function invalidKeyProvider(): array
     {
         return [
-            'unknown key'       => ['bogus'],
-            'empty string'      => [''],
-            'wrong case'        => ['urlprefix'],
+            'unknown key' => ['bogus'],
+            'empty string' => [''],
+            'wrong case' => ['urlprefix'],
             'whitespace padded' => [' urlPrefix '],
-            'numeric string'    => ['0'],
+            'numeric string' => ['0'],
         ];
     }
 
@@ -355,6 +356,7 @@ final class ShortUrlOptionsTest extends TestCase
             ->andReturn(true);
 
         $options = $this->cleanInstance(stubUpdate: false);
+        $options->getValues();
 
         $options->save();
     }

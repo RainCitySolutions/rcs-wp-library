@@ -126,8 +126,6 @@ abstract class WordPressOptions
      */
     public function save(): void
     {
-        $this->load();
-
         \update_option($this->optionName, $this->values, false);
     }
 
