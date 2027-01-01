@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3863f759e4518b5fd19edf476a4a7471",
+    "content-hash": "a7ee270f36895ffa64ba6665f4ca03b2",
     "packages": [
         {
             "name": "benmorel/apache-log-parser",
