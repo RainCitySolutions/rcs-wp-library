@@ -6,20 +6,6 @@ use BenMorel\ApacheLogParser\Parser;
 
 class LogFileScanner
 {
-    private const ACCEPTABLE_BOTS = [
-        'AdsBot-Google',
-        'Applebot',
-        'bingbot',
-        'DuckDuckBot',
-        'Facebot',
-        'Googlebot',
-        'Googlebot-Image',
-        'Pinterestbot',
-        'Twitterbot',
-        'Stripebot',
-        'meta-webindexer'
-    ];
-
     public function __construct(
         private readonly string $logfileName,
         private readonly BotCounter $botCounter
@@ -37,14 +23,9 @@ class LogFileScanner
                 $logLine = $this->parseLine($parser, $line);
 
                 if ($logLine?->isBot()) {
-                    $tag = $logLine->getBotTag();
-
-                    if (
-                        !\in_array($tag, self::ACCEPTABLE_BOTS) &&
-                        !$logLine->isRobotsTxt()
-                    ) {
-                        $this->botCounter->addBot($tag);
-                    }
+                    $this->botCounter->addBot(
+                        $logLine->getBotTag()
+                    );
                 }
             }
             fclose($handle);
