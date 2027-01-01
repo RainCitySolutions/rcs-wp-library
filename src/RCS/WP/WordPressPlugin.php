@@ -14,6 +14,8 @@ use RCS\WP\Database\DatabaseUpdater;
 use RCS\WP\Shortcodes\EmailShortCode;
 use RCS\WP\Shortcodes\UsernameShortCode;
 use RCS\WP\ShortURL\ShortUrlOptionsTab;
+use RCS\WP\SiteGround\SgBotCronJob;
+use RCS\WP\SiteGround\SgSecurityFilters;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\PersistingStoreInterface;
 use Symfony\Component\Lock\Store\StoreFactory;
@@ -210,17 +212,9 @@ abstract class WordPressPlugin
             $container,
             [
                 LastErrorLogger::class,
+                CookieCronJob::class,
             ]
         );
-
-        if (\wp_doing_cron()) {
-            $this->loadContainerClasses(
-                $container,
-                [
-                    CookieCronJob::class,
-                ]
-            );
-        }
 
         if (is_admin()) {
             $this->loadContainerClasses(
@@ -537,6 +531,9 @@ abstract class WordPressPlugin
             UsernameShortCode::class => \DI\autowire(),
 
             CookieCronJob::class => \DI\autowire(),
+
+            SgSecurityFilters::class => \DI\autowire(),
+            SgBotCronJob::class => \DI\autowire(),
         ];
     }
 }
