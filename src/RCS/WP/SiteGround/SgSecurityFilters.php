@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace RCS\WP\SiteGround;
 
 
@@ -49,12 +51,23 @@ class SgSecurityFilters
      */
     public function updateCrawlerList(array $crawlers): void
     {
-        \update_option(
-            self::ROBOTS_CRAWLERS_OPTION,
+        $lcBots = \array_map(
+            'strtolower',
+            \array_filter(
+                \array_keys($crawlers),
+                fn($bot) => 3 <= strlen($bot)
+            )
+        );
+
+        $bots = \array_unique(
             [
                 ...$this->getCrawlerList(),
-                ...$crawlers
+                ...$lcBots
             ]
         );
+
+        \sort($bots);
+
+        \update_option(self::ROBOTS_CRAWLERS_OPTION, $bots);
     }
 }

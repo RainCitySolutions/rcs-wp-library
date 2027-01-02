@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace RCS\WP\SiteGround\BotScan;
 
 class LogLine
@@ -17,16 +19,17 @@ class LogLine
     private const TOOLS = '/^(?:curl|Wget|python-requests|python-urllib|Go-http-client|Apache-HttpClient|okhttp|axios|node-fetch|Scrapy|PostmanRuntime|libwww-perl|Java)(?=\/|\s|$)/i';
 
     private const BOT_PATTERNS = [
-        '/compatible;\s*([^;)\/]+)/i',
-        '/.*[ \(](.*bot.*?)\/(\d\.\d);?.*/i',       // xxxxx compatible; bingbot/1.0; xxxxxx
-        '/.*[ \(](.*bot.*?)\/(\d\.?\d?.*);.*/i',    // xxxxx compatible; SemrushBot/7~bl; xxxxxx
-        '/^(.*bot.*?)\/(\d\.\d)/i',
-        '/compatible; (.*)\/(\d\.\d);?.*/i',        // (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))
-        '/compatible; (.*);\+.*/i',                    //?PetalBot;+https://webmaster.petalsearch.com/site/petalbot)
-        '/compatible; (.*);? ?.*/i',                    // xxxxxx (compatible; AdsBot-Google-Mobile; xxxxx
-        '/^(.* spider)\/(\d\.\d).*/i',                       // Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07)
-//        '/^.*crawler.*/i'                           // Mozilla/5.0 (compatible; crawler)
-        '/^(.*?) .*/i',                             // AdsBot-Google (+http://www.google.com/adsbot.html)
+        '/compatible;\s*([^;()\/=]+)/i',      // xxxxx compatible; bingbot/1.0; xxxxxx
+        '/\s*([^;()\/=]+)/i',                // Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07), AdsBot-Google (+http://www.google.com/adsbot.html)
+        //        '/.*[ \(](.*bot.*?)\/(\d\.\d);?.*/i',       // xxxxx compatible; bingbot/1.0; xxxxxx
+        //'/.*[ \(](.*bot.*?)\/(\d\.?\d?.*);.*/i',    // xxxxx compatible; SemrushBot/7~bl; xxxxxx
+        //'/^(.*bot.*?)\/(\d\.\d)/i',
+        //        '/compatible; (.*)\/(\d\.\d);?.*/i',        // (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))
+        //        '/compatible; (.*);\+.*/i',                    //?PetalBot;+https://webmaster.petalsearch.com/site/petalbot)
+        //        '/compatible; (.*);? ?.*/i',                    // xxxxxx (compatible; AdsBot-Google-Mobile; xxxxx
+        //        '/^.*crawler.*/i'                           // Mozilla/5.0 (compatible; crawler)
+        //        '/^(.* spider)\/(\d\.\d).*/i',                       // Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07)
+        //        '/^(.*?) .*/i',                             // AdsBot-Google (+http://www.google.com/adsbot.html)
     ];
 
     /**
@@ -36,15 +39,14 @@ class LogLine
      */
     public function __construct(
         private array $data
-    ) {
-    }
+    ) {}
 
 
     public function isBot(): bool
     {
         $ua = $this->getUserAgent();
 
-        return 1 == (preg_match('/(bot|spider|crawler)/i', $ua) || preg_match('/^(?!Mozilla\/5\.0).*/i', $ua));
+        return (1 == preg_match(self::KNOWN, $ua)) || (1 == preg_match(self::GENERIC, $ua));
     }
 
     public function getUserAgent(): string
@@ -63,25 +65,18 @@ class LogLine
 
         if ($this->isBot()) {
             $matches = [];
-            $ua = $this->getUserAgent();
-
-            //            $ua = preg_replace(self::NOISE, '', $ua) ?? $ua;
-
-            $botName = $this->getBotName($ua);
+            $userAgent = $this->getUserAgent();
+            $ua = preg_replace(self::NOISE, '', $userAgent) ?? $userAgent;
 
             foreach (self::BOT_PATTERNS as $pattern) {
                 if (preg_match($pattern, $ua, $matches)) {
-                    $result = $matches[1];
+                    $result = trim($matches[1]);
                     break;
                 }
             }
 
             if (!isset($result)) {
                 $result = $ua;
-            } else {
-                if ($result != $botName) {
-                    $x = 1;
-                }
             }
         }
 

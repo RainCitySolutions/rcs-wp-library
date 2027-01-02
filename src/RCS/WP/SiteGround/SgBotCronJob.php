@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace RCS\WP\SiteGround;
 
 use Psr\Log\LoggerInterface;
@@ -29,7 +31,7 @@ class SgBotCronJob extends CronJob
     {
         $now = new \DateTimeImmutable();
         $pattern = \sprintf(
-            '/.*-%d-%d-%d.gz$/',
+            '/.*-%s-%s-%s.gz$/',
             $now->format('Y'),
             $now->format('m'),
             $now->format('d')
@@ -39,6 +41,8 @@ class SgBotCronJob extends CronJob
 
         $bots = $botScan->fetchBots();
 
-        $this->filtersHelper->updateCrawlerList(array_keys($bots));
+        if (!empty($bots)) {
+            $this->filtersHelper->updateCrawlerList(array_keys($bots));
+        }
     }
 }

@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace RCS\WP\SiteGround\BotScan;
 
 use FilesystemIterator;
@@ -13,9 +15,7 @@ class BotScan
     public function __construct(
         private readonly string $logDir,
         private readonly string $logFilePattern
-    ) {
-
-    }
+    ) {}
 
     /**
      * 
@@ -26,8 +26,8 @@ class BotScan
         $botCounter = new BotCounter();
         $logGzFiles = $this->fetchLogFiles();
 
-        foreach ($logGzFiles as $date => $filename) {
-            $tmpLogFile = sys_get_temp_dir() . basename(str_replace('.gz', '.log', $filename));
+        foreach ($logGzFiles as $filename) {
+            $tmpLogFile = sys_get_temp_dir() . '/' . basename(str_replace('.gz', '.log', $filename));
             $logFile = $this->uncompress($filename, $tmpLogFile);
 
             $scanner = new LogFileScanner($logFile, $botCounter);
